@@ -1,75 +1,39 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Trash2, Plus, CheckCircle, Circle, Edit3, Save, X, Zap } from 'lucide-react';
+import useList from '../hooks/useList';
 
 const BotherList = () => {
-  const [bothers, setBothers] = useState(() =>
-    JSON.parse(localStorage.getItem('bothers')) || []
-  );
+  const {
+    items: bothers,
+    editingId,
+    editingText,
+    setEditingText,
+    addItem,
+    deleteItem,
+    toggleComplete,
+    updateItem,
+    startEditing,
+    saveEdit,
+    cancelEdit,
+    getStats
+  } = useList('bothers');
+
   const [botherInput, setBotherInput] = useState('');
-  const [editingId, setEditingId] = useState(null);
-  const [editingText, setEditingText] = useState('');
 
-  // Persist bothers to localStorage
-  useEffect(() => {
-    localStorage.setItem('bothers', JSON.stringify(bothers));
-  }, [bothers]);
-
-  const addBother = () => {
-    if (!botherInput.trim()) return;
-
-    const newBother = {
-      id: Date.now(),
-      text: botherInput,
-      completed: false,
-      priority: 'normal', // normal, high
-      createdAt: new Date().toISOString()
-    };
-
-    setBothers(prev => [...prev, newBother]);
-    setBotherInput('');
-  };
-
-  const deleteBother = (id) => {
-    setBothers(prev => prev.filter(bother => bother.id !== id));
-  };
-
-  const toggleComplete = (id) => {
-    setBothers(prev => prev.map(bother =>
-      bother.id === id ? { ...bother, completed: !bother.completed } : bother
-    ));
+  const handleAddBother = () => {
+    if (addItem(botherInput, { priority: 'normal' })) {
+      setBotherInput('');
+    }
   };
 
   const togglePriority = (id) => {
-    setBothers(prev => prev.map(bother =>
-      bother.id === id
-        ? { ...bother, priority: bother.priority === 'high' ? 'normal' : 'high' }
-        : bother
-    ));
+    const bother = bothers.find(b => b.id === id);
+    if (bother) {
+      updateItem(id, { priority: bother.priority === 'high' ? 'normal' : 'high' });
+    }
   };
 
-  const startEditing = (id, text) => {
-    setEditingId(id);
-    setEditingText(text);
-  };
-
-  const saveEdit = () => {
-    if (!editingText.trim()) return;
-
-    setBothers(prev => prev.map(bother =>
-      bother.id === editingId ? { ...bother, text: editingText } : bother
-    ));
-
-    setEditingId(null);
-    setEditingText('');
-  };
-
-  const cancelEdit = () => {
-    setEditingId(null);
-    setEditingText('');
-  };
-
-  const completedCount = bothers.filter(bother => bother.completed).length;
-  const totalCount = bothers.length;
+  const { total: totalCount, completed: completedCount } = getStats();
   const highPriorityCount = bothers.filter(bother => bother.priority === 'high' && !bother.completed).length;
 
   // Sort bothers: high priority first, then by completion status, then by creation date
@@ -82,37 +46,37 @@ const BotherList = () => {
 
   return (
     <div className="pixel-border">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+      <div className="list-header">
         <h3>Bother List</h3>
-        <div style={{ fontSize: '8px', opacity: 0.7 }}>
+        <div className="list-stats">
           {highPriorityCount > 0 && (
             <span style={{ color: 'var(--accent-color)', marginRight: '10px' }}>
               🔥 {highPriorityCount} urgent
             </span>
           )}
-          <span style={{ color: 'var(--primary-color)' }}>{completedCount}/{totalCount} done</span>
+          <span>{completedCount}/{totalCount} done</span>
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '5px', marginBottom: '15px' }}>
+      <div className="input-group">
         <input
           type="text"
           placeholder="What's bothering you?"
           value={botherInput}
           onChange={(e) => setBotherInput(e.target.value)}
-          onKeyPress={(e) => e.key === 'Enter' && addBother()}
-          style={{ flex: 1 }}
+          onKeyDown={(e) => e.key === 'Enter' && handleAddBother()}
+          className="flex-1"
         />
-        <button className="pixel-button" onClick={addBother}>
+        <button className="pixel-button" onClick={handleAddBother}>
           <Plus size={16} />
         </button>
       </div>
 
       <div className="list-container">
         {bothers.length === 0 ? (
-          <div style={{ textAlign: 'center', opacity: 0.5, padding: '20px', fontSize: '10px' }}>
+          <div className="empty-state">
             Nothing bothering you yet? 😌<br />
-            <small style={{ fontSize: '8px' }}>Add things that distract you!</small>
+            <small className="font-8">Add things that distract you!</small>
           </div>
         ) : (
           sortedBothers.map(bother => (
@@ -126,29 +90,27 @@ const BotherList = () => {
             >
               {editingId === bother.id ? (
                 // Editing mode
-                <div style={{ display: 'flex', gap: '5px', flex: 1 }}>
+                <div className="edit-mode-container">
                   <input
                     type="text"
                     value={editingText}
                     onChange={(e) => setEditingText(e.target.value)}
-                    onKeyPress={(e) => {
+                    onKeyDown={(e) => {
                       if (e.key === 'Enter') saveEdit();
                       if (e.key === 'Escape') cancelEdit();
                     }}
-                    style={{ flex: 1, fontSize: '10px' }}
+                    className="flex-1 font-10"
                     autoFocus
                   />
                   <button
-                    className="pixel-button"
+                    className="pixel-button small-button"
                     onClick={saveEdit}
-                    style={{ padding: '5px' }}
                   >
                     <Save size={12} />
                   </button>
                   <button
-                    className="pixel-button"
+                    className="pixel-button small-button"
                     onClick={cancelEdit}
-                    style={{ padding: '5px' }}
                   >
                     <X size={12} />
                   </button>
@@ -157,14 +119,9 @@ const BotherList = () => {
                 // Normal mode
                 <>
                   <span
-                    className={bother.completed ? 'completed' : ''}
+                    className={`pointer list-item-text ${bother.completed ? 'completed' : ''}`}
                     onClick={() => toggleComplete(bother.id)}
                     style={{
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      flex: 1,
                       color: bother.priority === 'high' && !bother.completed ? 'var(--accent-color)' : 'inherit'
                     }}
                   >
@@ -173,12 +130,12 @@ const BotherList = () => {
                     {bother.text}
                   </span>
 
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginLeft: '10px' }}>
+                  <div className="list-actions">
                     <Zap
                       size={14}
                       onClick={() => togglePriority(bother.id)}
+                      className="pointer"
                       style={{
-                        cursor: 'pointer',
                         color: bother.priority === 'high' ? 'var(--accent-color)' : 'var(--text-color)',
                         opacity: bother.priority === 'high' ? 1 : 0.4
                       }}
@@ -187,12 +144,12 @@ const BotherList = () => {
                     <Edit3
                       size={14}
                       onClick={() => startEditing(bother.id, bother.text)}
-                      style={{ cursor: 'pointer' }}
+                      className="pointer"
                     />
                     <Trash2
                       size={14}
-                      onClick={() => deleteBother(bother.id)}
-                      style={{ cursor: 'pointer' }}
+                      onClick={() => deleteItem(bother.id)}
+                      className="pointer"
                     />
                   </div>
                 </>
@@ -204,7 +161,7 @@ const BotherList = () => {
 
       {/* Progress bar for completed bothers */}
       {totalCount > 0 && (
-        <div style={{ marginTop: '15px' }}>
+        <div className="mt-15">
           <div className="progress-bar-container">
             <div style={{
               width: `${(completedCount / totalCount) * 100}%`,
@@ -213,7 +170,7 @@ const BotherList = () => {
               transition: 'width 0.3s ease'
             }} />
           </div>
-          <div style={{ fontSize: '8px', marginTop: '3px', textAlign: 'center', opacity: 0.7 }}>
+          <div className="progress-label">
             Bother Progress
           </div>
         </div>
@@ -221,13 +178,7 @@ const BotherList = () => {
 
       {/* Quick tip */}
       {bothers.length > 0 && completedCount === totalCount && (
-        <div style={{
-          marginTop: '10px',
-          textAlign: 'center',
-          fontSize: '8px',
-          color: 'var(--secondary-color)',
-          fontStyle: 'italic'
-        }}>
+        <div className="success-message">
           🎉 All bothers handled! Time to focus!
         </div>
       )}

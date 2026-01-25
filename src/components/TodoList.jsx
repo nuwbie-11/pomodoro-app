@@ -1,93 +1,58 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Trash2, Plus, CheckCircle, Circle, Edit3, Save, X } from 'lucide-react';
+import useList from '../hooks/useList';
 
 const TodoList = () => {
-  const [todos, setTodos] = useState(() =>
-    JSON.parse(localStorage.getItem('todos')) || []
-  );
+  const {
+    items: todos,
+    editingId,
+    editingText,
+    setEditingText,
+    addItem,
+    deleteItem,
+    toggleComplete,
+    startEditing,
+    saveEdit,
+    cancelEdit,
+    getStats
+  } = useList('todos');
+
   const [todoInput, setTodoInput] = useState('');
-  const [editingId, setEditingId] = useState(null);
-  const [editingText, setEditingText] = useState('');
 
-  // Persist todos to localStorage
-  useEffect(() => {
-    localStorage.setItem('todos', JSON.stringify(todos));
-  }, [todos]);
-
-  const addTodo = () => {
-    if (!todoInput.trim()) return;
-
-    const newTodo = {
-      id: Date.now(),
-      text: todoInput,
-      completed: false,
-      createdAt: new Date().toISOString()
-    };
-
-    setTodos(prev => [...prev, newTodo]);
-    setTodoInput('');
+  const handleAddTodo = () => {
+    if (addItem(todoInput)) {
+      setTodoInput('');
+    }
   };
 
-  const deleteTodo = (id) => {
-    setTodos(prev => prev.filter(todo => todo.id !== id));
-  };
-
-  const toggleComplete = (id) => {
-    setTodos(prev => prev.map(todo =>
-      todo.id === id ? { ...todo, completed: !todo.completed } : todo
-    ));
-  };
-
-  const startEditing = (id, text) => {
-    setEditingId(id);
-    setEditingText(text);
-  };
-
-  const saveEdit = () => {
-    if (!editingText.trim()) return;
-
-    setTodos(prev => prev.map(todo =>
-      todo.id === editingId ? { ...todo, text: editingText } : todo
-    ));
-
-    setEditingId(null);
-    setEditingText('');
-  };
-
-  const cancelEdit = () => {
-    setEditingId(null);
-    setEditingText('');
-  };
-
-  const completedCount = todos.filter(todo => todo.completed).length;
-  const totalCount = todos.length;
+  const { total: totalCount, completed: completedCount } = getStats();
 
   return (
     <div className="pixel-border">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+      <div className="list-header">
         <h3>Todo Tasks</h3>
-        <div style={{ fontSize: '8px', opacity: 0.7, color: 'var(--primary-color)' }}>
+        <div className="list-stats">
           {completedCount}/{totalCount} completed
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '5px', marginBottom: '15px' }}>
+      <div className="input-group">
         <input
           type="text"
           placeholder="Add new task..."
           value={todoInput}
           onChange={(e) => setTodoInput(e.target.value)}
-          onKeyPress={(e) => e.key === 'Enter' && addTodo()}
-          style={{ flex: 1 }}
+          onKeyDown={(e) => e.key === 'Enter' && handleAddTodo()}
+          className="flex-1"
         />
-        <button className="pixel-button" onClick={addTodo}>
+        <button className="pixel-button" onClick={handleAddTodo}>
           <Plus size={16} />
         </button>
       </div>
 
       <div className="list-container">
         {todos.length === 0 ? (
-          <div style={{ textAlign: 'center', opacity: 0.5, padding: '20px', fontSize: '10px' }}>
+          <div className="empty-state">
             No tasks yet. Add one above!
           </div>
         ) : (
@@ -95,29 +60,27 @@ const TodoList = () => {
             <div key={todo.id} className="list-item">
               {editingId === todo.id ? (
                 // Editing mode
-                <div style={{ display: 'flex', gap: '5px', flex: 1 }}>
+                <div className="edit-mode-container">
                   <input
                     type="text"
                     value={editingText}
                     onChange={(e) => setEditingText(e.target.value)}
-                    onKeyPress={(e) => {
+                    onKeyDown={(e) => {
                       if (e.key === 'Enter') saveEdit();
                       if (e.key === 'Escape') cancelEdit();
                     }}
-                    style={{ flex: 1, fontSize: '10px' }}
+                    className="flex-1 font-10"
                     autoFocus
                   />
                   <button
-                    className="pixel-button"
+                    className="pixel-button small-button"
                     onClick={saveEdit}
-                    style={{ padding: '5px' }}
                   >
                     <Save size={12} />
                   </button>
                   <button
-                    className="pixel-button"
+                    className="pixel-button small-button"
                     onClick={cancelEdit}
-                    style={{ padding: '5px' }}
                   >
                     <X size={12} />
                   </button>
@@ -126,32 +89,23 @@ const TodoList = () => {
                 // Normal mode
                 <>
                   <span
-                    className={todo.completed ? 'completed' : ''}
+                    className={`pointer list-item-text ${todo.completed ? 'completed' : ''}`}
                     onClick={() => toggleComplete(todo.id)}
-                    style={{
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      flex: 1
-                    }}
                   >
                     {todo.completed ? <CheckCircle size={14} color="var(--secondary-color)" /> : <Circle size={14} color="var(--primary-color)" />}
                     {todo.text}
                   </span>
 
-                  <div style={{ display: 'flex', gap: '8px', marginLeft: '10px' }}>
+                  <div className="list-actions">
                     <Edit3
                       size={14}
                       onClick={() => startEditing(todo.id, todo.text)}
-                      style={{ cursor: 'pointer' }}
-                      className="icon-hover"
+                      className="pointer icon-hover"
                     />
                     <Trash2
                       size={14}
-                      onClick={() => deleteTodo(todo.id)}
-                      style={{ cursor: 'pointer' }}
-                      className="icon-hover"
+                      onClick={() => deleteItem(todo.id)}
+                      className="pointer icon-hover"
                     />
                   </div>
                 </>
@@ -163,7 +117,7 @@ const TodoList = () => {
 
       {/* Progress bar for completed tasks */}
       {totalCount > 0 && (
-        <div style={{ marginTop: '15px' }}>
+        <div className="mt-15">
           <div className="progress-bar-container">
             <div style={{
               width: `${(completedCount / totalCount) * 100}%`,
@@ -172,7 +126,7 @@ const TodoList = () => {
               transition: 'width 0.3s ease'
             }} />
           </div>
-          <div style={{ fontSize: '8px', marginTop: '3px', textAlign: 'center', opacity: 0.7 }}>
+          <div className="progress-label">
             Task Progress
           </div>
         </div>

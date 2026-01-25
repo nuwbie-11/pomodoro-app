@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 const usePomodoroTimer = () => {
   const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 minutes in seconds
@@ -13,9 +13,12 @@ const usePomodoroTimer = () => {
     const saved = localStorage.getItem('pomodoroTimer');
     if (saved) {
       const { timeLeft: savedTime, isBreak: savedIsBreak, sessionCount: savedCount } = JSON.parse(saved);
-      setTimeLeft(savedTime || (savedIsBreak ? 5 * 60 : 25 * 60));
-      setTotalTime(savedIsBreak ? 5 * 60 : 25 * 60);
-      setIsBreak(savedIsBreak || false);
+      const isBreakVal = savedIsBreak || false;
+      const defaultTime = isBreakVal ? 5 * 60 : 25 * 60;
+
+      setTimeLeft(savedTime || defaultTime);
+      setTotalTime(defaultTime);
+      setIsBreak(isBreakVal);
       setSessionCount(savedCount || 0);
     }
   }, []);
@@ -29,47 +32,56 @@ const usePomodoroTimer = () => {
     }));
   }, [timeLeft, isBreak, sessionCount]);
 
-  // Timer logic
-  useEffect(() => {
-    if (isActive && timeLeft > 0) {
-      intervalRef.current = setInterval(() => {
-        setTimeLeft((time) => time - 1);
-      }, 1000);
-    } else {
-      clearInterval(intervalRef.current);
-      if (timeLeft === 0 && isActive) {
-        handleTimerComplete();
-      }
-    }
-
-    return () => clearInterval(intervalRef.current);
-  }, [isActive, timeLeft]);
-
-  const handleTimerComplete = () => {
+  // Helper to update timer configuration
+  const updateTimerConfig = useCallback((seconds, breakState = null) => {
     setIsActive(false);
+    if (breakState !== null) setIsBreak(breakState);
+    setTimeLeft(seconds);
+    setTotalTime(seconds);
+  }, []);
 
-    // Play notification sound (simple beep using Web Audio API)
+  const playNotificationSound = useCallback(() => {
+    // Create a simple beep using Web Audio API
+    try {
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+
+      oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+      oscillator.type = 'square'; // Retro-style square wave
+
+      gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + 0.5);
+    } catch (e) {
+      console.warn('Audio context failed', e);
+    }
+  }, []);
+
+  const handleTimerComplete = useCallback(() => {
+    setIsActive(false);
     playNotificationSound();
 
     if (!isBreak) {
       // Just finished a work session
       setSessionCount(prev => prev + 1);
-      setIsBreak(true);
-      setTimeLeft(5 * 60); // 5 minute break
-      setTotalTime(5 * 60);
+      updateTimerConfig(5 * 60, true);
 
       // Show notification
       if ('Notification' in window && Notification.permission === 'granted') {
         new Notification('Time for a break! 🎮', {
-          body: 'You\'ve completed a Pomodoro session!',
+          body: "You've completed a Pomodoro session!",
           icon: '/vite.svg'
         });
       }
     } else {
       // Just finished a break
-      setIsBreak(false);
-      setTimeLeft(25 * 60); // 25 minute work session
-      setTotalTime(25 * 60);
+      updateTimerConfig(25 * 60, false);
 
       if ('Notification' in window && Notification.permission === 'granted') {
         new Notification('Back to work! 💪', {
@@ -78,69 +90,46 @@ const usePomodoroTimer = () => {
         });
       }
     }
-  };
+  }, [isBreak, playNotificationSound, updateTimerConfig]);
 
-  const playNotificationSound = () => {
-    // Create a simple beep using Web Audio API
-    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    const oscillator = audioContext.createOscillator();
-    const gainNode = audioContext.createGain();
+  // Timer logic - Refactored for efficiency
+  useEffect(() => {
+    if (isActive) {
+      intervalRef.current = setInterval(() => {
+        setTimeLeft((time) => {
+          if (time <= 1) {
+            clearInterval(intervalRef.current);
+            return 0;
+          }
+          return time - 1;
+        });
+      }, 1000);
+    } else {
+      clearInterval(intervalRef.current);
+    }
 
-    oscillator.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    return () => clearInterval(intervalRef.current);
+  }, [isActive]);
 
-    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-    oscillator.type = 'square'; // Retro-style square wave
+  // Handle completion when timeLeft reaches 0
+  useEffect(() => {
+    if (timeLeft === 0 && isActive) {
+      handleTimerComplete();
+    }
+  }, [timeLeft, isActive, handleTimerComplete]);
 
-    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
-
-    oscillator.start(audioContext.currentTime);
-    oscillator.stop(audioContext.currentTime + 0.5);
-  };
-
-  const toggleTimer = () => {
-    setIsActive(!isActive);
-  };
-
-  const resetTimer = () => {
-    setIsActive(false);
-    clearInterval(intervalRef.current);
-    const time = isBreak ? 5 * 60 : 25 * 60;
-    setTimeLeft(time);
-    setTotalTime(time);
-  };
-
-  const skipToBreak = () => {
-    setIsActive(false);
-    clearInterval(intervalRef.current);
-    setIsBreak(true);
-    setTimeLeft(5 * 60);
-    setTotalTime(5 * 60);
-  };
-
-  const skipToWork = () => {
-    setIsActive(false);
-    clearInterval(intervalRef.current);
-    setIsBreak(false);
-    setTimeLeft(25 * 60);
-    setTotalTime(25 * 60);
-  };
-
-  const setShortTime = () => {
-    setIsActive(false);
-    clearInterval(intervalRef.current);
-    setTimeLeft(10);
-    setTotalTime(10);
-  };
+  const toggleTimer = () => setIsActive(prev => !prev);
+  const resetTimer = () => updateTimerConfig(isBreak ? 5 * 60 : 25 * 60);
+  const skipToBreak = () => updateTimerConfig(5 * 60, true);
+  const skipToWork = () => updateTimerConfig(25 * 60, false);
+  const setShortTime = () => updateTimerConfig(10);
 
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
-  // Request notification permission on first use
   const requestNotificationPermission = () => {
     if ('Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission();

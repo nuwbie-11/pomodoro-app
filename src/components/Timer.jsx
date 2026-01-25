@@ -21,7 +21,7 @@ const Timer = () => {
   useEffect(() => {
     // Request notification permission when component mounts
     requestNotificationPermission();
-  }, []);
+  }, [requestNotificationPermission]);
 
   const getTimerColor = () => {
     if (isBreak) return 'var(--secondary-color)';
@@ -29,22 +29,25 @@ const Timer = () => {
     return 'var(--text-color)';
   };
 
+  const progress = ((totalTime - timeLeft) / totalTime) * 100;
+
   return (
-    <div className="pixel-border" style={{ textAlign: 'center' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-        <h2 style={{ color: getTimerColor() }}>{isBreak ? 'BREAK TIME' : 'WORK TIME'}</h2>
-        <div style={{ fontSize: '10px', display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--primary-color)' }}>
+    <div className="pixel-border timer-card">
+      <header className="timer-header">
+        <h2 className="timer-title" style={{ color: getTimerColor() }}>
+          {isBreak ? 'BREAK TIME' : 'WORK TIME'}
+        </h2>
+        <div className="timer-stats">
           <Bell size={12} />
-          <span>Sessions: {sessionCount}</span>
+          <span>SESSIONS: {sessionCount}</span>
         </div>
-      </div>
+      </header>
 
       <div
         className="timer-display"
         style={{
           color: getTimerColor(),
-          textShadow: `3px 3px 0px var(--shadow-color)`,
-          marginBottom: '20px'
+          textShadow: `4px 4px 0px var(--shadow-color)`
         }}
       >
         {formatTime(timeLeft)}
@@ -76,19 +79,19 @@ const Timer = () => {
       </div>
 
       {/* Progress indicator */}
-      <div style={{ marginTop: '20px' }}>
+      <section className="timer-progress-section">
         <div className="progress-bar-container">
           <div style={{
-            width: `${(totalTime - timeLeft) / totalTime * 100}%`,
+            width: `${progress}%`,
             height: '100%',
             background: getTimerColor(),
             transition: 'width 1s linear'
           }} />
         </div>
-        <div style={{ fontSize: '8px', marginTop: '5px', opacity: 0.7 }}>
+        <div className="progress-label">
           {isBreak ? 'Break Progress' : 'Work Progress'}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

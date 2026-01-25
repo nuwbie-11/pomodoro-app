@@ -2,14 +2,13 @@ import React from 'react';
 import Timer from './components/Timer';
 import TodoList from './components/TodoList';
 import BotherList from './components/BotherList';
-import './App.css';
 
 const App = () => {
   return (
     <div className="app-container">
-      <header style={{ textAlign: 'center', marginBottom: '40px' }}>
+      <header className="app-header">
         <h1>RETRO POMO</h1>
-        <p style={{ fontSize: '8px', opacity: 0.7, marginTop: '10px' }}>
+        <p className="app-subtitle">
           Stay focused • Get things done • Handle distractions
         </p>
       </header>
@@ -25,12 +24,7 @@ const App = () => {
         <BotherList />
       </div>
 
-      <footer style={{ 
-        textAlign: 'center', 
-        marginTop: '40px', 
-        fontSize: '8px', 
-        opacity: 0.5 
-      }}>
+      <footer className="app-footer">
         <p>Built with React ⚛️ • Retro vibes only 🎮</p>
       </footer>
     </div>
