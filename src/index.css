@@ -1,0 +1,283 @@
+:root {
+  --bg-color: #2B2A2A;
+  --bg-elevated: #3A3939;
+  /* Slightly lighter background for visibility */
+  --text-color: #F5F2F2;
+  --primary-color: #FEB05D;
+  --secondary-color: #5A7ACD;
+  --accent-color: #FF6B6B;
+  --border-color: #F5F2F2;
+  --font-pixel: 'Press Start 2P', cursive;
+  --shadow-color: rgba(0, 0, 0, 0.8);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  image-rendering: pixelated;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 20px;
+}
+
+#root {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+h1,
+h2,
+h3 {
+  margin-bottom: 20px;
+  text-transform: uppercase;
+  color: var(--text-color);
+}
+
+.pixel-border {
+  border: 4px solid var(--border-color);
+  box-shadow: 4px 4px 0px 0px var(--shadow-color);
+  padding: 20px;
+  margin-bottom: 20px;
+  background-color: var(--bg-color);
+}
+
+.pixel-button {
+  background: var(--bg-elevated);
+  /* Changed from --bg-color for visibility */
+  color: var(--text-color);
+  border: 3px solid var(--border-color);
+  padding: 10px 20px;
+  cursor: pointer;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  text-transform: uppercase;
+  margin: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 2px 2px 0px 0px var(--shadow-color);
+  transition: all 0.2s ease;
+}
+
+.pixel-button:hover {
+  background: var(--primary-color);
+  color: var(--bg-color);
+  border-color: var(--primary-color);
+}
+
+.pixel-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.pixel-button svg {
+  color: currentColor;
+}
+
+input[type="text"] {
+  background: var(--bg-elevated);
+  border: 2px solid var(--border-color);
+  color: var(--text-color);
+  padding: 10px;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+input[type="text"]:focus {
+  outline: none;
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 2px rgba(90, 122, 205, 0.3);
+}
+
+input[type="text"]::placeholder {
+  color: rgba(245, 242, 242, 0.5);
+}
+
+.timer-display {
+  font-size: 40px;
+  text-align: center;
+  margin: 20px 0;
+  color: var(--text-color);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .timer-display {
+    font-size: 28px;
+  }
+
+  .timer-controls {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .pixel-button {
+    width: 100%;
+    margin: 3px 0;
+  }
+}
+
+.list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 2px solid rgba(245, 242, 242, 0.1);
+}
+
+.list-item:last-child {
+  border-bottom: none;
+}
+
+.list-item:hover {
+  background-color: rgba(245, 242, 242, 0.05);
+}
+
+.completed {
+  text-decoration: line-through;
+  opacity: 0.5;
+  color: rgba(245, 242, 242, 0.6);
+}
+
+/* Icon colors for better visibility */
+.list-item svg {
+  color: var(--primary-color);
+  /* Icons now use primary color for visibility */
+  opacity: 0.9;
+  transition: all 0.2s ease;
+}
+
+.list-item svg:hover {
+  opacity: 1;
+  color: var(--secondary-color);
+  transform: scale(1.1);
+}
+
+/* Priority indicator */
+.priority-high {
+  color: var(--accent-color) !important;
+}
+
+.priority-high svg {
+  color: var(--accent-color) !important;
+}
+
+/* Progress bars */
+.progress-bar-container {
+  width: 100%;
+  height: 12px;
+  background: var(--bg-elevated);
+  border: 2px solid var(--border-color);
+  position: relative;
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+.progress-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+  background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+}
+
+/* Custom scrollbar */
+.list-container {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-color) var(--bg-color);
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.list-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.list-container::-webkit-scrollbar-track {
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+}
+
+.list-container::-webkit-scrollbar-thumb {
+  background: var(--primary-color);
+  border-radius: 0px;
+}
+
+.list-container::-webkit-scrollbar-thumb:hover {
+  background: var(--secondary-color);
+}
+
+/* Smooth animations */
+.pixel-border,
+.pixel-button,
+input[type="text"],
+.list-item {
+  transition: all 0.2s ease;
+}
+
+/* Priority indicator animation */
+@keyframes pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.priority-indicator {
+  animation: pulse 2s infinite;
+}
+
+/* Timer state colors */
+.timer-work {
+  color: var(--primary-color);
+}
+
+.timer-break {
+  color: var(--secondary-color);
+}
+
+.timer-urgent {
+  color: var(--accent-color);
+}
+
+/* Success states */
+.success-message {
+  color: var(--secondary-color);
+  text-align: center;
+  font-size: 8px;
+  margin-top: 10px;
+  opacity: 0.8;
+}
+
+/* Button variants */
+.pixel-button.secondary:hover {
+  background: var(--secondary-color);
+  border-color: var(--secondary-color);
+}
+
+.pixel-button.danger:hover {
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+}
